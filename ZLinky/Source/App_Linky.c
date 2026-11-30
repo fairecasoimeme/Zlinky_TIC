@@ -1410,7 +1410,7 @@ PUBLIC void vAPP_LinkySensorSample(void)
 		if (alarmTarifPeriod)
 		{
 			 //send TarifPeriod
-			vSendImmediateReport(0xff66,0xA);
+			vSendImmediateReport(0xff66,E_CLD_LINKY_TARIFPERIOD);
 		}
 
     //}

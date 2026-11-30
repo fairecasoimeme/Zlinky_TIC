@@ -281,17 +281,26 @@ PUBLIC  void vZCL_HandleConfigureReportingCommand(
                 {
                     if(eCommandStatus == E_ZCL_CMDS_INVALID_DATA_TYPE)
                     {
-                        // we are stuffed - can't parse the message anymore
-                        eCommandStatus = E_ZCL_CMDS_SOFTWARE_FAILURE;
-                        sZCL_CallBackEvent.eZCL_Status = E_ZCL_ERR_ATTRIBUTE_TYPE_UNSUPPORTED;
-                        break;
+                        // LiXee: when the requested type is valid but doesn't match the attribute, skip its
+                        // reportable change (like vZCL_CalculateNumberOfReportRecords does) and answer this
+                        // record with INVALID_DATA_TYPE, instead of dropping the whole command without response.
+                        if(eZCL_GetAttributeTypeSize(psAttributeReportingRecord->eAttributeDataType, &u8typeSize) != E_ZCL_SUCCESS)
+                        {
+                            // we are stuffed - can't parse the message anymore
+                            eCommandStatus = E_ZCL_CMDS_SOFTWARE_FAILURE;
+                            sZCL_CallBackEvent.eZCL_Status = E_ZCL_ERR_ATTRIBUTE_TYPE_UNSUPPORTED;
+                            break;
+                        }
+                        u16inputOffset += u8typeSize;
                     }
-
-                    // read reportable change into structure
-                    eZCL_GetAttributeReportableEntry(
-                   &pvReportableChange, psAttributeReportingRecord->eAttributeDataType, &psAttributeReportingRecord->uAttributeReportableChange);
-                    u16inputOffset += u16ZCL_APduInstanceReadNBO(
-                    pZPSevent->uEvent.sApsDataIndEvent.hAPduInst, u16inputOffset, psAttributeReportingRecord->eAttributeDataType, pvReportableChange);
+                    else
+                    {
+                        // read reportable change into structure
+                        eZCL_GetAttributeReportableEntry(
+                       &pvReportableChange, psAttributeReportingRecord->eAttributeDataType, &psAttributeReportingRecord->uAttributeReportableChange);
+                        u16inputOffset += u16ZCL_APduInstanceReadNBO(
+                        pZPSevent->uEvent.sApsDataIndEvent.hAPduInst, u16inputOffset, psAttributeReportingRecord->eAttributeDataType, pvReportableChange);
+                    }
                 }
             }
             else
