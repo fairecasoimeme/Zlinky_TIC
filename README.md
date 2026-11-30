@@ -608,6 +608,7 @@ Il est possible d'utiliser la solution suivante pour [augmenter la portée du ZL
 
 ### Version 0018
 
+* Set radio Tx power to 11 dBm
 * Fix Linky acquisition time: the value is now saved, and limited from 5 to 60 seconds
 * Fix HHPHC value (historic mode), always 0 before
 * Fix tariffPeriod (0x10) immediate report on value update

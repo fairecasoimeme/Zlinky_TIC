@@ -253,6 +253,9 @@ PUBLIC void APP_vInitialiseRouter(void)
     APP_SetMaxTxPower();
 #endif
 
+    /* Tx power in dBm */
+    ZPS_eMacPlmeSet(PHY_PIB_ATTR_TX_POWER, (uint32)11);
+
     /* Initialise ZCL */
     APP_ZCL_vInitialise();
 
