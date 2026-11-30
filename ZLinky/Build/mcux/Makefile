@@ -125,7 +125,7 @@ DISABLE_LTO            = 1
 OTA ?= 0 
 OTA_ENCRYPTED ?= 0
 LIMITED ?= 0
-VERSION = 17
+VERSION = 18
 ###############################################################################
 # Network settings
 
@@ -302,6 +302,7 @@ ifeq ($(LIMITED), 1)
 	CFLAGS += -DLIMITED
 endif
 CFLAGS += -D$(TARGET)
+CFLAGS += -DZLINKY_FW_VERSION=$(VERSION)
 
 ICODES ?= 0
 ifeq ($(ICODES), 1)

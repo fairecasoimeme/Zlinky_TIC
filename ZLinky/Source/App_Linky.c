@@ -46,6 +46,7 @@
 #include "App_Linky.h"
 #include "dbg.h"
 #include <string.h>
+#include <ctype.h>
 #include "app_common.h"
 #include "app_main.h"
 #include "fsl_os_abstraction.h"
@@ -1025,6 +1026,7 @@ uint8 APP_vProcessRxDataHisto ( void )
 				}else if(memcmp(au8Command,"HHPHC",5)==0)
 				{
 					DBG_vPrintf(1, "\r\nHHPHC : %s",au8Value);
+					sBaseDevice.sLinkyServerCluster.au8LinkyHHPHC = au8Value[0];
 				}else if(memcmp(au8Command,"OPTARIF",7)==0)
 				{
 					DBG_vPrintf(1, "\r\nOPTARIF : %s",au8Value);
@@ -1192,9 +1194,6 @@ uint8 APP_vProcessRxDataHisto ( void )
 				}else if(memcmp(au8Command,"PEJP",4)==0)
 				{
 					sBaseDevice.sLinkyServerCluster.au8LinkyPEJP=atoi(au8Value);
-				}else if(memcmp(au8Command,"HHPHC",4)==0)
-				{
-					memcpy(sBaseDevice.sLinkyServerCluster.au8LinkyHHPHC, au8Value,1);
 				}else{
 
 				}
@@ -1473,15 +1472,17 @@ PUBLIC void LoadLinkyParams()
 
 }
 
-PUBLIC void SaveLinkyParams()
+/* Bounds the acquisition period and stores it if it has changed. Kept apart from
+ * SaveLinkyParams(), which may also leave the network when the Tuya mode changes. */
+PUBLIC void SaveLinkyPeriod(void)
 {
-	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend < 5)
+	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend < LINKY_PERIOD_MIN)
 	{
-		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=5;
+		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=LINKY_PERIOD_MIN;
 	}
-	else if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend > 60)
+	else if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend > LINKY_PERIOD_MAX)
 	{
-			sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=5;
+		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=LINKY_PERIOD_MAX;
 	}
 	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend != sLinkyParams.u8LinkySendPeriod)
 	{
@@ -1491,6 +1492,11 @@ PUBLIC void SaveLinkyParams()
 								&sLinkyParams,
 								sizeof(tsLinkyParams));
 	}
+}
+
+PUBLIC void SaveLinkyParams()
+{
+	SaveLinkyPeriod();
 
 	if (sBaseDevice.sBasicServerCluster.u8TuyaMagicID != sLinkyParams.u8LinkyModeTuya)
 	{

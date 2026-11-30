@@ -51,6 +51,9 @@
 #define LINKY_MAXIMUM_MEASURED_VALUE                            0xFAF
 #define LINKY_MINIMUM_REPORTABLE_CHANGE                         1
 #define LINKY_SAMPLING_TIME_IN_SECONDS                          5
+/* Acquisition period (cluster 0xFF66, attribute 0x0100), in seconds */
+#define LINKY_PERIOD_MIN                                        5
+#define LINKY_PERIOD_MAX                                        60
 #define APP_TICKS_PER_SECOND    1000
 #define APP_JOINING_BLINK_TIME          (ZTIMER_TIME_MSEC(1000))
 #define APP_FIND_AND_BIND_BLINK_TIME    (ZTIMER_TIME_MSEC(500))
@@ -91,6 +94,7 @@ extern tsReports asDefaultReports[ZCL_NUMBER_OF_REPORTS];
 
 PUBLIC void LoadLinkyParams();
 PUBLIC void SaveLinkyParams();
+PUBLIC void SaveLinkyPeriod(void);
 //void vAPP_ZCL_DeviceSpecific_Init(void);
 //teZCL_Status eApp_ZCL_RegisterEndpoint(tfpZCL_ZCLCallBackFunction fptr);
 //PUBLIC void vAPP_ZCL_DeviceSpecific_UpdateIdentify(void);

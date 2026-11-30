@@ -161,7 +161,7 @@ bit 2 - Production / non production
 Now you can modify the time to do a Linky acquisition. 
 |Cluster|Attribut|Value|Type|Min|Max|
 |-------|--------|------|-----|----|----|
-|0xFF66|0x0100| 10 (by default)|Uint8 (0x20)|0x07|0x3C|
+|0xFF66|0x0100| 5 (by default)|Uint8 (0x20)|0x05|0x3C|
 
 
 ## Subscription (OPTARIF Values)
@@ -605,6 +605,17 @@ Pour palier le problème de distance, il existe plusieurs solution :
 Il est possible d'utiliser la solution suivante pour [augmenter la portée du ZLinky](https://faire-ca-soi-meme.fr/domotique/2025/03/29/augmenter-la-portee-du-zlinky_tic-v2/)
 
 ## Changelog
+
+### Version 0018
+
+* Fix Linky acquisition time: the value is now saved, and limited from 5 to 60 seconds
+* Fix HHPHC value (historic mode), always 0 before
+* Fix tariffPeriod (0x10) immediate report on value update
+* Answer Configure Reporting requests with a wrong data type (no more timeout, issue #376)
+* Fix application version and OTA file version attributes (now built from the Makefile VERSION)
+* Fix buffer overflows in the TIC parser
+* Fix Tuya payload length check
+* Fix out-of-bounds write when the reporting table is full
 
 ### Version 0017
 

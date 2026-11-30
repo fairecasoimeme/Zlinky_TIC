@@ -85,6 +85,18 @@ extern PUBLIC tsLinkyParams sLinkyParams;
 #define ZCL_TICK_TIME        ZTIMER_TIME_MSEC(100)
 #define RADIO_TEMP_UPDATE_MS 300000
 
+/* Firmware version: single source is VERSION in ZLinky/Build/mcux/Makefile.
+ * It is also pasted into 4-character strings, so it must have two digits. */
+#ifndef ZLINKY_FW_VERSION
+#error "ZLINKY_FW_VERSION must be defined by the Makefile"
+#endif
+#if (ZLINKY_FW_VERSION < 10) || (ZLINKY_FW_VERSION > 99)
+#error "ZLINKY_FW_VERSION must have two digits"
+#endif
+#define FW_VERSION_STR_(x)   #x
+#define FW_VERSION_STR(x)    FW_VERSION_STR_(x)
+#define FW_VERSION_TEXT      FW_VERSION_STR(ZLINKY_FW_VERSION)
+
 /****************************************************************************/
 /***        Type Definitions                                              ***/
 /****************************************************************************/
@@ -420,6 +432,12 @@ PRIVATE void APP_ZCL_cbEndpointCallback(tsZCL_CallBackEvent *psEvent)
 
         case E_ZCL_CBET_WRITE_INDIVIDUAL_ATTRIBUTE:
             DBG_vPrintf(TRACE_ZCL, "\r\nEP EVT: Write Individual Attribute Status %02x\r\n", psEvent->eZCL_Status);
+            if ((LIXEE_CLUSTER_ID_LINKY == psEvent->psClusterInstance->psClusterDefinition->u16ClusterEnum) &&
+                (psEvent->uMessage.sIndividualAttributeResponse.u16AttributeEnum == E_CLD_LINKY_PERIODIC_SEND) &&
+                (psEvent->uMessage.sIndividualAttributeResponse.eAttributeStatus == E_ZCL_CMDS_SUCCESS))
+            {
+                SaveLinkyPeriod();
+            }
         break;
 
         case E_ZCL_CBET_REPORT_INDIVIDUAL_ATTRIBUTE:
@@ -490,16 +508,7 @@ PRIVATE void APP_ZCL_cbEndpointCallback(tsZCL_CallBackEvent *psEvent)
             break;
 
         case E_ZCL_CBET_WRITE_ATTRIBUTES:
-        	if(LIXEE_CLUSTER_ID_LINKY == psEvent->psClusterInstance->psClusterDefinition->u16ClusterEnum)
-			{
-        		if (psEvent->psClusterInstance->psClusterDefinition->psAttributeDefinition->u16AttributeEnum == 0x0100)
-        		{
-        			DBG_vPrintf(TRACE_ZCL, "\r\nEP EVT: E_ZCL_CBET_WRITE_ATTRIBUTES type 0x%x", (uint8)psEvent->eEventType);
-        			SaveLinkyParams();
-
-				}
-
-			}else if(psEvent->psClusterInstance->psClusterDefinition->u16ClusterEnum == GENERAL_CLUSTER_ID_BASIC)
+        	if(psEvent->psClusterInstance->psClusterDefinition->u16ClusterEnum == GENERAL_CLUSTER_ID_BASIC)
 			{
 				DBG_vPrintf(TRACE_ZCL, "\r\n-----------------TUYA ------ EP EVT: E_ZCL_CBET_WRITE_ATTRIBUTES type 0x%x", (uint8)psEvent->eEventType);
 				SaveLinkyParams();
@@ -718,12 +727,12 @@ PUBLIC void APP_vZCL_DeviceSpecific_Init(void)
 		memcpy(sBaseDevice.sBasicServerCluster.au8ModelIdentifier, "TS0601", CLD_BAS_MODEL_ID_SIZE);
 		sBaseDevice.sBasicServerCluster.sModelIdentifier.u8Length = CLD_BAS_MODEL_ID_SIZE ;
 		sBaseDevice.sBasicServerCluster.sModelIdentifier.pu8Data = sBaseDevice.sBasicServerCluster.au8ModelIdentifier;
-		memcpy(sBaseDevice.sBasicServerCluster.au8DateCode, "20250923", CLD_BAS_DATE_SIZE);
+		memcpy(sBaseDevice.sBasicServerCluster.au8DateCode, "20261130", CLD_BAS_DATE_SIZE);
 
-		memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "6000-1017", CLD_BAS_SW_BUILD_SIZE);
+		memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "6000-10" FW_VERSION_TEXT, CLD_BAS_SW_BUILD_SIZE);
 
 		memcpy(sBaseDevice.sBasicServerCluster.au8ProductURL, "LiXee.fr", CLD_BAS_URL_SIZE);
-		memcpy(sBaseDevice.sBasicServerCluster.au8ProductCode, "0017", CLD_BAS_PCODE_SIZE);
+		memcpy(sBaseDevice.sBasicServerCluster.au8ProductCode, "00" FW_VERSION_TEXT, CLD_BAS_PCODE_SIZE);
 		memcpy(sBaseDevice.sLinkyServerCluster.au8LinkyOptarif, "BASE",4);
 		sBaseDevice.sBasicServerCluster.ePowerSource=1;
 		sBaseDevice.sBasicServerCluster.u8ZCLVersion=3;
@@ -741,23 +750,24 @@ PUBLIC void APP_vZCL_DeviceSpecific_Init(void)
 		sBaseDevice.sBasicServerCluster.sModelIdentifier.u8Length = 10 ;
 		sBaseDevice.sBasicServerCluster.sModelIdentifier.pu8Data = sBaseDevice.sBasicServerCluster.au8ModelIdentifier;
 
-		memcpy(sBaseDevice.sBasicServerCluster.au8DateCode, "20250923", CLD_BAS_DATE_SIZE);
+		memcpy(sBaseDevice.sBasicServerCluster.au8DateCode, "20261130", CLD_BAS_DATE_SIZE);
 		#ifdef LIMITED
-			memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "4001-0017", CLD_BAS_SW_BUILD_SIZE);
+			memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "4001-00" FW_VERSION_TEXT, CLD_BAS_SW_BUILD_SIZE);
 		#else
-			memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "4000-0017", CLD_BAS_SW_BUILD_SIZE);
+			memcpy(sBaseDevice.sBasicServerCluster.au8SWBuildID, "4000-00" FW_VERSION_TEXT, CLD_BAS_SW_BUILD_SIZE);
 		#endif
 
 		memcpy(sBaseDevice.sBasicServerCluster.au8ProductURL, "LiXee.fr", CLD_BAS_URL_SIZE);
-		memcpy(sBaseDevice.sBasicServerCluster.au8ProductCode, "0017", CLD_BAS_PCODE_SIZE);
+		memcpy(sBaseDevice.sBasicServerCluster.au8ProductCode, "00" FW_VERSION_TEXT, CLD_BAS_PCODE_SIZE);
 		memcpy(sBaseDevice.sLinkyServerCluster.au8LinkyOptarif, "BASE",4);
 
-		sBaseDevice.sBasicServerCluster.u8ApplicationVersion=0x10;
+		sBaseDevice.sBasicServerCluster.u8ApplicationVersion=ZLINKY_FW_VERSION;
 		sBaseDevice.sSimpleMeteringServerCluster.eMeteringDeviceType = E_CLD_SM_MDT_ELECTRIC;
-		sBaseDevice.sCLD_OTA.u32CurrentFileVersion = 0x10;
 
 	}
 
+	/* The running image is the same whatever the presented identity */
+	sBaseDevice.sCLD_OTA.u32CurrentFileVersion = ZLINKY_FW_VERSION;
 
 }
 

@@ -124,32 +124,17 @@ extern void OSA_TimeInit(void);
  ****************************************************************************/
 PUBLIC void vAppMain(void)
 {
-    wwdt_config_t  config;
-
     /* Initialise exception handlers for debugging */
     vDebugExceptionHandlersInitialise();
 
     /* Catch resets due to watchdog timer expiry */
-    WWDT_GetDefaultConfig(&config);
-
     if (((PMC->RESETCAUSE) & PMC_RESETCAUSE_WDTRESET_MASK) == PMC_RESETCAUSE_WDTRESET_MASK)
     {
-        /* Enable the WWDT clock */
-        CLOCK_EnableClock(kCLOCK_WdtOsc);
-        RESET_PeripheralReset(kWWDT_RST_SHIFT_RSTn);
-        WWDT_Deinit(WWDT);
+        /* WWDT_Init(), called from hardware_init(), normally clears this flag
+         * before we get here. Never halt in the field: clear the cause and carry
+         * on with a normal start-up, the watchdog is already running. */
         DBG_vPrintf(TRACE_APP, "APP: Watchdog timer has reset device!\r\n");
         POWER_ClearResetCause();
-        while(1) {
-            volatile uint32 u32Delay;
-
-            for (u32Delay = 0; u32Delay < 100000; u32Delay++);
-            GPIO_PinWrite(GPIO, APP_BOARD_GPIO_PORT, 10, 0);
-
-            for (u32Delay = 0; u32Delay < 100000; u32Delay++);
-            GPIO_PinWrite(GPIO, APP_BOARD_GPIO_PORT, 10, 1);
-
-        }
     }
 
 
