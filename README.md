@@ -617,6 +617,7 @@ Il est possible d'utiliser la solution suivante pour [augmenter la portée du ZL
 * Fix buffer overflows in the TIC parser
 * Fix Tuya payload length check
 * Fix out-of-bounds write when the reporting table is full
+* Fix Green Power frames relayed more than 2 minutes late (issue #413)
 
 ### Version 0017
 

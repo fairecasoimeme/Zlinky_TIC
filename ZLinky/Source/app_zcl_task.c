@@ -109,6 +109,9 @@ PRIVATE void APP_ZCL_cbEndpointCallback(tsZCL_CallBackEvent *psEvent);
 PUBLIC  void APP_vHandleIdentify(uint16 u16Time);
 PRIVATE void APP_vHandleClusterCustomCommands(tsZCL_CallBackEvent *psEvent);
 PRIVATE void APP_vHandleClusterUpdate(tsZCL_CallBackEvent *psEvent);
+#ifdef CLD_GREENPOWER
+PRIVATE void vGPClock10ms(void);
+#endif
 /****************************************************************************/
 /***        Exported Variables                                            ***/
 /****************************************************************************/
@@ -234,6 +237,12 @@ PUBLIC void APP_cbTimerZclTick(void *pvParam)
     u32Tick1Sec++;
     u32RadioTempUpdateMs += 10; /* 10ms for normal timer use */
 
+#ifdef CLD_GREENPOWER
+    /* u8GPTimerTick has no slot in asTimers so it never runs: clock the Green
+     * Power proxy from this tick instead of adding a 1ms wake up (issue 413) */
+    vGPClock10ms();
+#endif
+
     /* Wrap the Tick10ms counter and provide 100ms ticks to cluster */
     if (u32Tick10ms > 9)
     {
@@ -269,6 +278,34 @@ PUBLIC void APP_cbTimerZclTick(void *pvParam)
 }
 
 #ifdef CLD_GREENPOWER
+/****************************************************************************
+ *
+ * NAME: vGPClock10ms
+ *
+ * DESCRIPTION:
+ * Provides the Green Power cluster with its 1ms and 20ms time base,
+ * must be called every 10ms
+ *
+ * RETURNS:
+ * void
+ *
+ ****************************************************************************/
+PRIVATE void vGPClock10ms(void)
+{
+    static bool_t bTick20ms = FALSE;
+    uint8 i;
+
+    for(i = 0; i < 10; i++)
+    {
+        eGP_Update1mS(GREENPOWER_END_POINT_ID);
+    }
+
+    if(bTick20ms)
+    {
+        eGP_Update20mS(GREENPOWER_END_POINT_ID);
+    }
+    bTick20ms = !bTick20ms;
+}
 
 PUBLIC void APP_cbTimerGPZclTick(void *pvParam)
 {
