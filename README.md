@@ -622,6 +622,7 @@ Il est possible d'utiliser la solution suivante pour [augmenter la portée du ZL
 * Fix out-of-bounds write when the reporting table is full
 * Fix Green Power frames relayed more than 2 minutes late (issue #413)
 * A long press on the button (more than 5 s) now always leaves the Tuya mode, even outside a network (issue #414)
+* Binding table enlarged from 4 to 16 entries: extra bindings were refused with TABLE_FULL (issues #313, #409)
 
 ### Version 0017
 
