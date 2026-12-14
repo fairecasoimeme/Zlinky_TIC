@@ -499,6 +499,14 @@ PUBLIC void APP_taskRouter(void)
             }
         }else if (sAppEvent.eType == APP_E_EVENT_LEAVE_AND_RESET)
         {
+            /* A user reset also leaves the Tuya mode: the record survives a reset done
+             * outside a network, so clear it explicitly before anything else */
+            if (sLinkyParams.u8LinkyModeTuya != 0)
+            {
+                sLinkyParams.u8LinkyModeTuya = 0;
+                sBaseDevice.sBasicServerCluster.u8TuyaMagicID = 0;
+                PDM_eSaveRecordData(PDM_ID_APP_LINKY_PARAM, &sLinkyParams, sizeof(tsLinkyParams));
+            }
             if (sDeviceDesc.eNodeState == E_RUNNING)
             {
                 if (ZPS_eAplZdoLeaveNetwork( 0UL, FALSE, FALSE) != ZPS_E_SUCCESS )

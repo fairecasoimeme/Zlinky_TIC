@@ -136,7 +136,7 @@ La version "Limited" est destiné aux utilisateurs qui ont des réseaux énormé
 0x0005 | ModelIdentifier|ZLinky_TIC|
 0x0006 | DateCode|20210401|
 0x0007 | PowerSource|0x03|
-0x4000 | SWBuildID| < V9: 4000-XXXX <br> > V9: 4000-XXXX (Legacy firmware) - 4001-XXXX (LIMITED firmware)|
+0x4000 | SWBuildID| < V9: 4000-XXXX <br> > V9: 4000-XXXX (Legacy firmware) - 4001-XXXX (LIMITED firmware) <br> 6000-XXXX : mode Tuya (Legacy ou Limited)|
 
 ### PowerConfiguration Cluster (0x0001) --> (From v12)
 |attribut|Name|Right|Value|
@@ -560,6 +560,9 @@ Voici les données exploitables sur la plateforme Tuya :
      * 1 "alarm set" sur-tension
      * 1 "alarm set" sous-tension
 
+**Sortir du mode Tuya** : le mode Tuya est mémorisé (SWBuildID `6000-XXXX`). Pour revenir au mode normal, maintenir le bouton plus de 5 s puis relâcher.  
+Jusqu'à la v17, l'appui long n'efface ce mode que si le ZLinky est encore connecté à un réseau : faites-le donc avant de supprimer le ZLinky de la passerelle, avec l'appairage ouvert sur la box domotique.
+
 ## F.A.Q
 
 ### 1. J'ai changé d'abonnement et je ne retrouve plus mes index dans mon dashboard domotique
@@ -618,6 +621,7 @@ Il est possible d'utiliser la solution suivante pour [augmenter la portée du ZL
 * Fix Tuya payload length check
 * Fix out-of-bounds write when the reporting table is full
 * Fix Green Power frames relayed more than 2 minutes late (issue #413)
+* A long press on the button (more than 5 s) now always leaves the Tuya mode, even outside a network (issue #414)
 
 ### Version 0017
 
