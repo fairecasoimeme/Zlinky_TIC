@@ -525,11 +525,9 @@ PUBLIC void APP_taskRouter(void)
 #endif
     }
 #ifdef CLD_GREENPOWER
-    else if (ZQ_bQueueReceive(&APP_msgGPZCLTimerEvents, &u8GPZCLTimerEvent) == TRUE)
+    else
     {
-        tsZCL_CallBackEvent sZCL_CallBackEvent;
-        sZCL_CallBackEvent.eEventType =E_ZCL_CBET_TIMER_MS;
-        vZCL_EventHandler(&sZCL_CallBackEvent);
+        APP_vGpProcessTimerTicks();
     }
 #endif
 }

@@ -61,6 +61,7 @@
 #include "app_blink_led.h"
 
 #include "app_router_node.h"
+#include "app_zcl_task.h"
 
 extern uint8_t wdt_update_count;
 
@@ -1337,6 +1338,12 @@ PUBLIC void vAPP_LinkySensorSample(void)
 			zps_taskZPS();
 			bdb_taskBDB();
 			ZTIMER_vTask();
+#ifdef CLD_GREENPOWER
+			/* Keep the Green Power proxy timing running while the TIC
+			 * frame is being read, otherwise its 1 ms ticks are dropped
+			 * and GP Notifications are forwarded late. */
+			APP_vGpProcessTimerTicks();
+#endif
 
 			WWDT_Refresh(WWDT);
 			wdt_update_count = 0;

@@ -264,6 +264,33 @@ PUBLIC void APP_cbTimerGPZclTick(void *pvParam)
     u8GPZCLTimerEvent = E_ZCL_TIMER_CLICK_MS;
     ZQ_bQueueSend(&APP_msgGPZCLTimerEvents, &u8GPZCLTimerEvent);
 }
+
+/****************************************************************************
+ *
+ * NAME: APP_vGpProcessTimerTicks
+ *
+ * DESCRIPTION:
+ * Feeds every pending 1 ms Green Power tick to the ZCL.
+ *
+ * The Green Power proxy counts its forwarding delays (GP Notification,
+ * 5..101 ms depending on the GPD link quality) in these ticks. The tick
+ * queue only holds GP_TIMER_QUEUE_SIZE entries, so any tick that is not
+ * consumed in time is lost and the delay stretches by the same amount.
+ * This must therefore also be called from loops that block the main
+ * application task, such as the TIC reading loop.
+ *
+ ****************************************************************************/
+PUBLIC void APP_vGpProcessTimerTicks(void)
+{
+    uint8 u8Event;
+    tsZCL_CallBackEvent sZCL_CallBackEvent;
+
+    while (ZQ_bQueueReceive(&APP_msgGPZCLTimerEvents, &u8Event) == TRUE)
+    {
+        sZCL_CallBackEvent.eEventType = E_ZCL_CBET_TIMER_MS;
+        vZCL_EventHandler(&sZCL_CallBackEvent);
+    }
+}
 #endif
 /****************************************************************************
  *
