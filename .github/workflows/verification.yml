@@ -63,12 +63,17 @@ jobs:
         env:
           GCC_BIN: ${{ steps.gcc.outputs.path }}
         run: |
+          compiler() {
+            make -C ZLinky/Build/mcux "$@" \
+              OTA=1 OTA_ENCRYPTED=0 LIMITED=${{ matrix.limited }} \
+              TOOLCHAIN_DIR_PATH="$(cygpath -m "$GCC_BIN/..")" \
+              IMAGE_TOOL="python ../../SDK_2_6_4_JN5189DK6/tools/imagetool/dk6_image_tool.py"
+          }
           # Les fichiers générés présents dans le dépôt sont anciens : on les recrée.
+          # A part et en premier, car le Makefile ne dit pas que le reste en dépend.
           rm -f ZLinky/Source/{zps,pdum}_gen.{c,h}
-          make -C ZLinky/Build/mcux -j4 all \
-            OTA=1 OTA_ENCRYPTED=0 LIMITED=${{ matrix.limited }} \
-            TOOLCHAIN_DIR_PATH="$(cygpath -m "$GCC_BIN/..")" \
-            IMAGE_TOOL="python ../../SDK_2_6_4_JN5189DK6/tools/imagetool/dk6_image_tool.py"
+          compiler ../../../ZLinky/Source/{zps,pdum}_gen.c
+          compiler -j4 all
       - name: Contrôler le fichier OTA
         run: |
           version=$(sed -nE 's/^VERSION *= *([0-9]+).*/\1/p' ZLinky/Build/mcux/Makefile)
