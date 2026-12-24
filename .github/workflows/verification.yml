@@ -1,0 +1,81 @@
+name: Vérification
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests du code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Tests sur PC
+        run: |
+          status=0
+          for t in tests/host/run_*_test.sh; do
+            echo "::group::$t"
+            sh "$t" || { status=1; echo "::error::Echec de $t"; }
+            echo "::endgroup::"
+          done
+          exit $status
+
+  firmware:
+    name: Compilation ${{ matrix.nom }}
+    # Les outils NXP (ZPSConfig, PDUMConfig, JET) n'existent que pour Windows.
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: Legacy
+            limited: 0
+            sortie: ZLinky_GpProxy_Ota
+          - nom: Limited
+            limited: 1
+            sortie: ZLinky_GpProxy_Ota_LIMITED
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Même compilateur que MCUXpresso 11.2 (GCC 9.2.1).
+      - uses: carlosperate/arm-none-eabi-gcc-action@510830b176bac0a840d261f863842d4bd5b79689 # v1.15.0
+        id: gcc
+        with:
+          release: 9-2019-q4
+      - name: Compiler
+        env:
+          GCC_BIN: ${{ steps.gcc.outputs.path }}
+        run: |
+          compiler() {
+            make -C ZLinky/Build/mcux "$@" \
+              OTA=1 OTA_ENCRYPTED=0 LIMITED=${{ matrix.limited }} \
+              TOOLCHAIN_DIR_PATH="$(cygpath -m "$GCC_BIN/..")" \
+              IMAGE_TOOL="python ../../SDK_2_6_4_JN5189DK6/tools/imagetool/dk6_image_tool.py"
+          }
+          # Les fichiers générés présents dans le dépôt sont anciens : on les recrée.
+          # A part et en premier, car le Makefile ne dit pas que le reste en dépend.
+          rm -f ZLinky/Source/{zps,pdum}_gen.{c,h}
+          compiler ../../../ZLinky/Source/{zps,pdum}_gen.c
+          compiler -j4 all
+      - name: Contrôler le fichier OTA
+        run: |
+          version=$(sed -nE 's/^VERSION *= *([0-9]+).*/\1/p' ZLinky/Build/mcux/Makefile)
+          python -X utf8 tests/check_ota.py \
+            "Binaries/${{ matrix.sortie }}/${{ matrix.sortie }}_V$version.ota"

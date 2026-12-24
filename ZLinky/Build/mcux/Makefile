@@ -125,7 +125,7 @@ DISABLE_LTO            = 1
 OTA ?= 0 
 OTA_ENCRYPTED ?= 0
 LIMITED ?= 0
-VERSION = 17
+VERSION = 18
 ###############################################################################
 # Network settings
 
@@ -302,6 +302,7 @@ ifeq ($(LIMITED), 1)
 	CFLAGS += -DLIMITED
 endif
 CFLAGS += -D$(TARGET)
+CFLAGS += -DZLINKY_FW_VERSION=$(VERSION)
 
 ICODES ?= 0
 ifeq ($(ICODES), 1)
@@ -575,7 +576,9 @@ $(APP_OBJ_DIR)/%.o: %.S
 
 $(APP_OUT_DIR)/$(TARGET_FULL).axf: $(APPOBJS) $(addsuffix.a,$(addprefix $(COMPONENTS_BASE_DIR)/Library/lib,$(APPLDLIBS))) 
 	$(info Linking $@ ...)
-	$(TOOLCHAIN_PATH)/$(CC)  -Wl,--gc-sections $(LDFLAGS) -T "AppBuildNone_$(JENNIC_CHIP).ld" -o $@ -Wl,--start-group $(APPOBJS) $(addprefix -l,$(LDLIBS)) -Wl,--end-group -Wl,-Map,$(APP_OUT_DIR)/$(TARGET_FULL).map 
+	# Object list in a file: the command is too long for the sh shipped with Git
+	$(file >$(APP_OBJ_DIR)/link.rsp,$(APPOBJS) $(addprefix -l,$(LDLIBS)))
+	$(TOOLCHAIN_PATH)/$(CC)  -Wl,--gc-sections $(LDFLAGS) -T "AppBuildNone_$(JENNIC_CHIP).ld" -o $@ -Wl,--start-group @$(APP_OBJ_DIR)/link.rsp -Wl,--end-group -Wl,-Map,$(APP_OUT_DIR)/$(TARGET_FULL).map 
 	$(info Analysing output ...)
 	$(TOOLCHAIN_PATH)/$(SIZE) $@  
 	date +%c >> $(APP_BASE)/Doc/size.txt
@@ -621,7 +624,7 @@ ifeq ($(OTA_ENCRYPTED),0)
 	rm $(APP_OUT_DIR)/$(TARGET_FULL).bin
 	rm outputffffffffffffffff.bin
 	rm $(APP_OUT_DIR)/$(TARGET_FULL)_V2.bin
-	rm $(APP_OUT_DIR)/$(TARGET_FULL)_V5.bin
+	rm -f $(APP_OUT_DIR)/$(TARGET_FULL)_V5.bin
 
 # Encrypted OTA?
 else

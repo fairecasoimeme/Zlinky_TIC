@@ -46,6 +46,7 @@
 #include "App_Linky.h"
 #include "dbg.h"
 #include <string.h>
+#include <ctype.h>
 #include "app_common.h"
 #include "app_main.h"
 #include "fsl_os_abstraction.h"
@@ -71,9 +72,9 @@ uint32 pow10[9]={1,10,100,1000,10000,100000,1000000,10000000,100000000};
 /****************************************************************************/
 uint16             u16PacketType;
 uint16             u16PacketLength;
-uint8              au8Command[128];
-uint8              au8Date[128];
-uint8              au8Value[256];
+uint8              au8Command[LK_TIC_LABEL_SIZE];
+uint8              au8Date[LK_TIC_DATE_SIZE];
+uint8              au8Value[LK_TIC_VALUE_SIZE];
 uint8 			   au8Error;
 uint8 			   au8Pos;
 uint8              loopOK;
@@ -164,8 +165,9 @@ char*  trim (char *s)
 {
     int i;
 
-    while (isspace (*s)) s++;   // skip left side white spaces
-    for (i = strlen (s) - 1; (isspace (s[i])); i--) ;   // skip right side white spaces
+    while (isspace ((unsigned char) *s)) s++;   // skip left side white spaces
+    if (*s == '\0') return s;                   // empty after left trim: nothing more to do
+    for (i = strlen (s) - 1; i >= 0 && isspace ((unsigned char) s[i]); i--) ;   // skip right side white spaces
     s[i + 1] = '\0';
     return s;
 }
@@ -1024,6 +1026,7 @@ uint8 APP_vProcessRxDataHisto ( void )
 				}else if(memcmp(au8Command,"HHPHC",5)==0)
 				{
 					DBG_vPrintf(1, "\r\nHHPHC : %s",au8Value);
+					sBaseDevice.sLinkyServerCluster.au8LinkyHHPHC = au8Value[0];
 				}else if(memcmp(au8Command,"OPTARIF",7)==0)
 				{
 					DBG_vPrintf(1, "\r\nOPTARIF : %s",au8Value);
@@ -1191,9 +1194,6 @@ uint8 APP_vProcessRxDataHisto ( void )
 				}else if(memcmp(au8Command,"PEJP",4)==0)
 				{
 					sBaseDevice.sLinkyServerCluster.au8LinkyPEJP=atoi(au8Value);
-				}else if(memcmp(au8Command,"HHPHC",4)==0)
-				{
-					memcpy(sBaseDevice.sLinkyServerCluster.au8LinkyHHPHC, au8Value,1);
 				}else{
 
 				}
@@ -1410,7 +1410,7 @@ PUBLIC void vAPP_LinkySensorSample(void)
 		if (alarmTarifPeriod)
 		{
 			 //send TarifPeriod
-			vSendImmediateReport(0xff66,0xA);
+			vSendImmediateReport(0xff66,E_CLD_LINKY_TARIFPERIOD);
 		}
 
     //}
@@ -1472,15 +1472,17 @@ PUBLIC void LoadLinkyParams()
 
 }
 
-PUBLIC void SaveLinkyParams()
+/* Bounds the acquisition period and stores it if it has changed. Kept apart from
+ * SaveLinkyParams(), which may also leave the network when the Tuya mode changes. */
+PUBLIC void SaveLinkyPeriod(void)
 {
-	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend < 5)
+	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend < LINKY_PERIOD_MIN)
 	{
-		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=5;
+		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=LINKY_PERIOD_MIN;
 	}
-	else if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend > 60)
+	else if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend > LINKY_PERIOD_MAX)
 	{
-			sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=5;
+		sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend=LINKY_PERIOD_MAX;
 	}
 	if (sBaseDevice.sLinkyServerCluster.au8LinkyPeriodicSend != sLinkyParams.u8LinkySendPeriod)
 	{
@@ -1490,6 +1492,11 @@ PUBLIC void SaveLinkyParams()
 								&sLinkyParams,
 								sizeof(tsLinkyParams));
 	}
+}
+
+PUBLIC void SaveLinkyParams()
+{
+	SaveLinkyPeriod();
 
 	if (sBaseDevice.sBasicServerCluster.u8TuyaMagicID != sLinkyParams.u8LinkyModeTuya)
 	{
